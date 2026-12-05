@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator KRL Commuter Line Indonesia</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #canvasWrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Menu Awal Pilih Formasi Gerbong */
+    #menuOverlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+    .badge-krl {
+      background: #dc2626;
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    #menuOverlay h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      color: #facc15;
+    }
+    #menuOverlay p {
+      max-width: 560px;
+      color: #cbd5e1;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+    .sf-grid {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .sf-btn {
+      background: linear-gradient(180deg, #1e293b, #0f172a);
+      border: 2px solid #f59e0b;
+      color: #fff;
+      padding: 16px 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      min-width: 165px;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .sf-btn:hover {
+      transform: translateY(-3px);
+      background: #b91c1c;
+      border-color: #fde047;
+    }
+    .sf-btn strong { display: block; font-size: 22px; color: #fde047; }
+    .sf-btn span { font-size: 12px; color: #e2e8f0; }
+
+    /* Panel Kontrol Kabin Masinis */
+    #cabPanel {
+      height: 175px;
+      background: linear-gradient(180deg, #1e293b 0%, #0b1120 100%);
+      border-top: 4px solid #475569;
+      display: grid;
+      grid-template-columns: 1.2fr 1.3fr 1fr;
+      gap: 12px;
+      padding: 10px 16px;
+      z-index: 10;
+    }
+    .panel-box {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .panel-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #94a3b8;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 2px 0;
+    }
+    .val-highlight { color: #38bdf8; font-weight: 700; }
+    .val-warn { color: #facc15; font-weight: 700; }
+    .val-ok { color: #4ade80; font-weight: 700; }
+
+    /* Tuas Master Controller */
+    .mc-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mc-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12px;
+      color: #fff;
+    }
+    .btn-brake { background: #dc2626; }
+    .btn-brake:hover { background: #ef4444; }
+    .btn-neutral { background: #475569; }
+    .btn-power { background: #16a34a; }
+    .btn-power:hover { background: #22c55e; }
+    .notch-display {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 6px;
+      border-radius: 6px;
+      background: #020617;
+      border: 1px solid #334155;
+      color: #fde047;
+    }
+
+    /* Tombol Aksi Masinis */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .act-btn {
+      padding: 8px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .act-btn:hover { background: #334155; }
+    .act-btn.active { background: #eab308; color: #0f172a; border-color: #fef08a; }
+    .act-btn.horn { background: #d97706; border-color: #fbbf24; }
+    .act-btn.horn:active { background: #f59e0b; }
+
+    #toastMsg {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #facc15;
+      color: #fef08a;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 15;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<div id="canvasWrap">
+  <div id="toastMsg">Pilih formasi rangkaian KRL untuk memulai dinas masinis</div>
+
+  <!-- Overlay Pilihan 8, 10, atau 12 Gerbong -->
+  <div id="menuOverlay">
+    <div class="badge-krl">COMMUTER LINE JABODETABEK</div>
+    <h1>SIMULATOR MASINIS KRL INDONESIA</h1>
+    <p>
+      Pilih rangkaian stamformasi (SF) kereta yang akan Anda jalankan.
+      Panjang rangkaian memengaruhi bobot pengereman dan posisi <strong>tanda batas berhenti (+)</strong> di setiap stasiun.
+    </p>
+    <div class="sf-grid">
+      <button class="sf-btn" onclick="startGame(8)">
+        <strong>8 GERBONG</strong>
+        <span>8 SF • Ringan &amp; Responsif</span>
+      </button>
+      <button class="sf-btn" onclick="startGame(10)">
+        <strong>10 GERBONG</strong>
+        <span>10 SF • Standar Komuter</span>
+      </button>
+      <button class="sf-btn" onclick="startGame(12)">
+        <strong>12 GERBONG</strong>
+        <span>12 SF • Rangkaian Panjang</span>
+      </button>
+    </div>
+  </div>
+
+  <canvas id="simCanvas"></canvas>
+</div>
+
+<!-- Dashboard Kabin Masinis -->
+<div id="cabPanel">
+  <div class="panel-box">
+    <div class="panel-title">Telemetri &amp; Jadwal Stasiun</div>
+    <div class="hud-row">
+      <span>Rangkaian Aktif:</span>
+      <span id="hudSF" class="val-warn">-</span>
+    </div>
+    <div class="hud-row">
+      <span>Stasiun Tujuan:</span>
+      <span id="hudStation" class="val-highlight">-</span>
+    </div>
+    <div class="hud-row">
+      <span>Jarak ke Tanda (+):</span>
+      <span id="hudDist" class="val-warn">-</span>
+    </div>
+    <div class="hud-row">
+      <span>Skor Ketepatan &amp; Penumpang:</span>
+      <span id="hudScore" class="val-ok">0</span>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="panel-title">Master Controller (Tombol W / S atau Klik)</div>
+    <div id="notchText" class="notch-display">NETRAL (N)</div>
+    <div class="mc-controls">
+      <button class="mc-btn btn-brake" onclick="changeNotch(-1)">REM (S)</button>
+      <button class="mc-btn btn-neutral" onclick="setNeutral()">NETRAL</button>
+      <button class="mc-btn btn-power" onclick="changeNotch(1)">GAS (W)</button>
+    </div>
+    <div class="hud-row" style="margin-top:4px;">
+      <span>Kecepatan: <strong id="hudSpeed" class="val-highlight">0 km/j</strong></span>
+      <span>Tegangan LAA: <strong class="val-ok">1.500V DC</strong></span>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="panel-title">Kontrol Kabin &amp; Semboyan</div>
+    <div class="action-grid">
+      <button id="btnDoor" class="act-btn" onclick="toggleDoors()">PINTU: TERTUTUP (D)</button>
+      <button class="act-btn horn" onmousedown="playHorn()" ontouchstart="playHorn()">KLAKSON S.35 (H)</button>
+      <button id="btnWiper" class="act-btn" onclick="toggleWiper()">WIPER: MATI</button>
+      <button class="act-btn" onclick="location.reload()">GANTI SF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Audio Synthesizer untuk Klakson KRL (Semboyan 35) & Bel Pintu
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  function playHorn() {
+    initAudio();
+    const now = audioCtx.currentTime;
+    [311, 392].forEach(freq => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.65);
+    });
+    showToast('Semboyan 35 dibunyikan! (Perhatian perlintasan & peron)');
+  }
+
+  function playDoorChime() {
+    initAudio();
+    const now = audioCtx.currentTime;
+    [523.25, 659.25].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.18);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.18);
+      osc.stop(now + idx * 0.18 + 0.35);
+    });
+  }
+
+  // Konfigurasi Dunia & Simulator
+  const state = {
+    started: false,
+    cars: 10,
+    trainLengthMeters: 200,
+    posMeters: 80,      // Posisi kepala kabin di rel (meter)
+    speedMs: 0,         // Kecepatan m/s
+    notch: 0,           // -4 (Rem Darurat) s/d +4 (Tenaga Penuh)
+    doorsOpen: false,
+    wiperOn: false,
+    wiperAngle: 0,
+    score: 0,
+    currentStationIdx: 0,
+    boardingTimer: 0,
+    passengersBoarded: false
+  };
+
+  // Daftar Stasiun dengan Tanda Batas (+) berbeda untuk 8, 10, dan 12 Gerbong
+  const stations = [
+    { name: 'STASIUN MANGGARAI', baseStart: 350, platformLen: 260, served: false },
+    { name: 'STASIUN SUDIRMAN',  baseStart: 1250, platformLen: 260, served: false },
+    { name: 'STASIUN TANAH ABANG', baseStart: 2200, platformLen: 260, served: false }
+  ];
+
+  // Perlintasan Sebidang + Pos Penjaga + NPC Lalu Lintas
+  const crossings = [
+    { pos: 780,  gateAngle: 0, guardWave: 0 },
+    { pos: 1720, gateAngle: 0, guardWave: 0 }
+  ];
+
+  // NPC Penumpang di Peron & Petugas PKD
+  const platformNPCs = [];
+  function generateNPCs() {
+    platformNPCs.length = 0;
+    stations.forEach((st, sIdx) => {
+      // Petugas PKD berseragam biru tua
+      platformNPCs.push({
+        stationIdx: sIdx,
+        offset: 130,
+        role: 'pkd',
+        color: '#1d4ed8',
+        walkDir: 0,
+        boarding: false,
+        alpha: 1
+      });
+      // 10 Penumpang aktif per stasiun
+      for (let i = 0; i < 10; i++) {
+        platformNPCs.push({
+          stationIdx: sIdx,
+          offset: 30 + i * 21,
+          role: 'passenger',
+          color: ['#f43f5e', '#10b981', '#eab308', '#a855f7', '#ec4899'][i % 5],
+          walkDir: (i % 2 === 0 ? 1 : -1) * (0.2 + Math.random() * 0.25),
+          boarding: false,
+          alpha: 1
+        });
+      }
+    });
+  }
+
+  function getStopMarkPos(st) {
+    // Tanda (+) bergeser lebih maju ke ujung peron untuk rangkaian 10 & 12 gerbong
+    const offsetByCars = state.cars === 8 ? 175 : state.cars === 10 ? 210 : 245;
+    return st.baseStart + offsetByCars;
+  }
+
+  function resize() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function showToast(msg) {
+    document.getElementById('toastMsg').textContent = msg;
+  }
+
+  function startGame(cars) {
+    state.cars = cars;
+    state.trainLengthMeters = cars * 20;
+    state.posMeters = 120;
+    state.speedMs = 0;
+    state.notch = 0;
+    state.doorsOpen = false;
+    state.score = 0;
+    state.currentStationIdx = 0;
+    stations.forEach(s => s.served = false);
+    generateNPCs();
+
+    document.getElementById('menuOverlay').style.display = 'none';
+    document.getElementById('hudSF').textContent = `${cars} Gerbong (${cars} SF)`;
+    state.started = true;
+    updateNotchUI();
+    showToast(`Dinas dimulai dengan rangkaian ${cars} gerbong! Berhenti tepat di tanda (+) ${stations[0].name}.`);
+  }
+
+  function changeNotch(delta) {
+    if (!state.started) return;
+    if (state.doorsOpen && delta > 0) {
+      showToast('Peringatan: Tutup pintu kereta (D) terlebih dahulu sebelum menjalankan KRL!');
+      return;
+    }
+    state.notch = Math.max(-4, Math.min(4, state.notch + delta));
+    updateNotchUI();
+  }
+
+  function setNeutral() {
+    state.notch = 0;
+    updateNotchUI();
+  }
+
+  function toggleDoors() {
+    if (!state.started) return;
+    if (state.speedMs > 0.2) {
+      showToast('Bahaya! Kereta harus berhenti total (0 km/j) sebelum membuka pintu.');
+      return;
+    }
+    state.doorsOpen = !state.doorsOpen;
+    playDoorChime();
+    const btn = document.getElementById('btnDoor');
+    btn.textContent = state.doorsOpen ? 'PINTU: TERBUKA (D)' : 'PINTU: TERTUTUP (D)';
+    btn.classList.toggle('active', state.doorsOpen);
+
+    if (state.doorsOpen) {
+      const st = stations[state.currentStationIdx];
+      if (st) {
+        const stopMark = getStopMarkPos(st);
+        const diff = Math.abs(state.posMeters - stopMark);
+        if (diff <= 6) {
+          showToast(`Tepat di tanda (+) ${state.cars} SF! Penumpang sedang naik/turun...`);
+        } else {
+          showToast(`Posisi meleset ${diff.toFixed(1)}m dari tanda (+). Penumpang kesulitan naik.`);
+        }
+      }
+    }
+  }
+
+  function toggleWiper() {
+    state.wiperOn = !state.wiperOn;
+    const btn = document.getElementById('btnWiper');
+    btn.textContent = state.wiperOn ? 'WIPER: AKTIF' : 'WIPER: MATI';
+    btn.classList.toggle('active', state.wiperOn);
+  }
+
+  function updateNotchUI() {
+    const el = document.getElementById('notchText');
+    if (state.notch === 0) {
+      el.textContent = 'NETRAL (N)';
+      el.style.color = '#fde047';
+    } else if (state.notch > 0) {
+      el.textContent = `TENAGA P${state.notch}`;
+      el.style.color = '#4ade80';
+    } else {
+      el.textContent = state.notch === -4 ? 'REM DARURAT (EB)' : `REM B${Math.abs(state.notch)}`;
+      el.style.color = '#f87171';
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (!state.started) return;
+    if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') changeNotch(1);
+    if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') changeNotch(-1);
+    if (e.key === 'n' || e.key === 'N') setNeutral();
+    if (e.key === 'd' || e.key === 'D') toggleDoors();
+    if (e.key === 'h' || e.key === 'H') playHorn();
+  });
+
+  // Pembaruan Fisika KRL, Palang Pintu, & NPC
+  let lastTime = performance.now();
+  function update(dt) {
+    if (!state.started) return;
+
+    // Faktor bobot rangkaian (12 gerbong butuh jarak pengereman lebih panjang)
+    const massFactor = state.cars === 8 ? 1.08 : state.cars === 10 ? 0.96 : 0.85;
+
+    if (state.doorsOpen) {
+      state.speedMs = 0;
+    } else if (state.notch > 0) {
+      const accel = state.notch * 0.42 * massFactor;
+      state.speedMs = Math.min(22.2, state.speedMs + accel * dt); // Maks ~80 km/j
+    } else if (state.notch < 0) {
+      const decel = Math.abs(state.notch) * 0.68 * massFactor;
+      state.speedMs = Math.max(0, state.speedMs - decel * dt);
+    } else {
+      // Hambatan gulir alami
+      state.speedMs = Math.max(0, state.speedMs - 0.08 * dt);
+    }
+
+    state.posMeters += state.speedMs * dt;
+
+    // Animasi wiper
+    if (state.wiperOn) {
+      state.wiperAngle = Math.sin(performance.now() * 0.006) * 0.75;
+    } else {
+      state.wiperAngle *= 0.9;
+    }
+
+    // Logika Palang Pintu Perlintasan & Petugas PJL
+    crossings.forEach(cr => {
+      const distToCross = cr.pos - state.posMeters;
+      const tailDist = (cr.pos + state.trainLengthMeters) - state.posMeters;
+      const trainApproaching = distToCross < 260 && tailDist > -20;
+
+      if (trainApproaching) {
+        cr.gateAngle = Math.min(Math.PI / 2, cr.gateAngle + 1.8 * dt); // Palang menutup horizontal
+        cr.guardWave = Math.sin(performance.now() * 0.01) * 0.5;
+      } else {
+        cr.gateAngle = Math.max(0, cr.gateAngle - 1.4 * dt); // Palang terbuka vertikal
+        cr.guardWave = 0;
+      }
+    });
+
+    // Logika NPC Penumpang di Stasiun
+    const activeSt = stations[state.currentStationIdx];
+    if (activeSt) {
+      const stopMark = getStopMarkPos(activeSt);
+      const distError = Math.abs(state.posMeters - stopMark);
+
+      platformNPCs.forEach(npc => {
+        if (npc.stationIdx !== state.currentStationIdx) return;
+        if (npc.role === 'passenger') {
+          if (state.doorsOpen && state.speedMs === 0 && distError <= 6 && !activeSt.served) {
+            // Penumpang berjalan menuju pintu kereta dan naik
+            npc.alpha = Math.max(0, npc.alpha - 0.45 * dt);
+          } else {
+            // Penumpang berjalan mondar-mandir aktif di peron
+            npc.offset += npc.walkDir * 12 * dt;
+            if (npc.offset < 20 || npc.offset > activeSt.platformLen - 20) npc.walkDir *= -1;
+          }
+        }
+      });
+
+      if (state.doorsOpen && state.speedMs === 0 && distError <= 6 && !activeSt.served) {
+        state.boardingTimer += dt;
+        if (state.boardingTimer >= 2.8) {
+          activeSt.served = true;
+          state.boardingTimer = 0;
+          const bonus = Math.round((6 - distError) * 50) + 100;
+          state.score += bonus;
+          showToast(`Penumpang selesai naik di ${activeSt.name} (+${bonus} poin)! Tutup pintu (D) dan lanjutkan perjalanan.`);
+          if (state.currentStationIdx < stations.length - 1) {
+            state.currentStationIdx++;
+          } else {
+            showToast(`Selamat! Anda menyelesaikan seluruh rute ${state.cars} SF dengan skor ${state.score}!`);
+          }
+        }
+      }
+
+      // Update HUD
+      document.getElementById('hudStation').textContent = activeSt.name;
+      const signedDist = (stopMark - state.posMeters).toFixed(1);
+      document.getElementById('hudDist').textContent = `${signedDist} meter`;
+    }
+
+    document.getElementById('hudSpeed').textContent = `${Math.round(state.speedMs * 3.6)} km/j`;
+    document.getElementById('hudScore').textContent = state.score;
+  }
+
+  // Proyeksi Perspektif 2.5D dari Kabin Masinis
+  function project(distAhead, lateralX, heightY) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const horizonY = h * 0.46;
+    const vanishX = w * 0.5;
+    const z = Math.max(2, distAhead);
+    const scale = 320 / z;
+    return {
+      x: vanishX + lateralX * scale,
+      y: horizonY + (2.2 - heightY) * scale,
+      scale
+    };
+  }
+
+  function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+    const horizonY = h * 0.46;
+
+    // 1. Langit & Tanah
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, '#0284c7');
+    skyGrad.addColorStop(1, '#bae6fd');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY);
+
+    ctx.fillStyle = '#3f6212';
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    // 2. Rel Kereta & Bantalan Beton
+    const farLeft = project(320, -1.1, 0);
+    const farRight = project(320, 1.1, 0);
+    const nearLeft = project(2, -1.1, 0);
+    const nearRight = project(2, 1.1, 0);
+
+    // Batu kricak (ballast)
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(farLeft.x - 4, farLeft.y);
+    ctx.lineTo(farRight.x + 4, farRight.y);
+    ctx.lineTo(nearRight.x + 40, nearRight.y);
+    ctx.lineTo(nearLeft.x - 40, nearLeft.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Bantalan rel
+    const sleeperStart = Math.floor(state.posMeters / 2) * 2;
+    for (let m = sleeperStart; m < state.posMeters + 300; m += 2) {
+      const d = m - state.posMeters;
+      if (d < 2) continue;
+      const pL = project(d, -0.95, 0.02);
+      const pR = project(d, 0.95, 0.02);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = Math.max(1, pL.scale * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+    }
+
+    // Batang Rel Baja Kiri & Kanan
+    [ -0.72, 0.72 ].forEach(rx => {
+      const pFar = project(320, rx, 0.08);
+      const pNear = project(2, rx, 0.08);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pFar.x, pFar.y);
+      ctx.lineTo(pNear.x, pNear.y);
+      ctx.stroke();
+    });
+
+    // 3. Stasiun, Peron, Tanda Batas (+), & NPC Penumpang
+    stations.forEach((st, sIdx) => {
+      const dStart = st.baseStart - state.posMeters;
+      const dEnd = (st.baseStart + st.platformLen) - state.posMeters;
+      if (dEnd < 2 || dStart > 320) return;
+
+      const z1 = Math.max(2, dStart);
+      const z2 = Math.min(320, dEnd);
+
+      // Lantai Peron di sebelah kiri rel
+      const p1In = project(z1, -1.25, 0.85);
+      const p1Out = project(z1, -4.8, 0.85);
+      const p2In = project(z2, -1.25, 0.85);
+      const p2Out = project(z2, -4.8, 0.85);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(p1In.x, p1In.y);
+      ctx.lineTo(p1Out.x, p1Out.y);
+      ctx.lineTo(p2Out.x, p2Out.y);
+      ctx.lineTo(p2In.x, p2In.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Garis kuning batas aman peron
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p1In.x, p1In.y);
+      ctx.lineTo(p2In.x, p2In.y);
+      ctx.stroke();
+
+      // Atap Stasiun
+      const r1In = project(z1, -1.1, 3.8);
+      const r1Out = project(z1, -5.0, 4.1);
+      const r2In = project(z2, -1.1, 3.8);
+      const r2Out = project(z2, -5.0, 4.1);
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(r1In.x, r1In.y);
+      ctx.lineTo(r1Out.x, r1Out.y);
+      ctx.lineTo(r2Out.x, r2Out.y);
+      ctx.lineTo(r2In.x, r2In.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Papan Nama Stasiun
+      const signDist = st.baseStart + 40 - state.posMeters;
+      if (signDist > 3 && signDist < 280) {
+        const sp = project(signDist, -2.5, 2.7);
+        const bw = 95 * sp.scale * 0.35;
+        const bh = 24 * sp.scale * 0.35;
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(sp.x - bw / 2, sp.y - bh / 2, bw, bh);
+        ctx.strokeStyle = '#fff';
+        ctx.strokeRect(sp.x - bw / 2, sp.y - bh / 2, bw, bh);
+        if (sp.scale > 2.2) {
+          ctx.fillStyle = '#fff';
+          ctx.font = `bold ${Math.max(9, Math.round(sp.scale * 2.3))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(st.name, sp.x, sp.y + 4);
+        }
+      }
+
+      // TANDA BATAS BERHENTI KERETA MENGGUNAKAN TANDA PLUS (+)
+      const stopMark = getStopMarkPos(st);
+      const dMark = stopMark - state.posMeters;
+      if (dMark > 2 && dMark < 280) {
+        const mp = project(dMark, -1.45, 1.65);
+        const boxSize = Math.max(12, mp.scale * 0.72);
+
+        // Tiang papan tanda +
+        const mpBase = project(dMark, -1.45, 0.85);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = Math.max(2, mp.scale * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(mpBase.x, mpBase.y);
+        ctx.lineTo(mp.x, mp.y);
+        ctx.stroke();
+
+        // Papan putih berbingkai merah dengan simbol PLUS (+)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(mp.x - boxSize / 2, mp.y - boxSize / 2, boxSize, boxSize);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(2, boxSize * 0.12);
+        ctx.strokeRect(mp.x - boxSize / 2, mp.y - boxSize / 2, boxSize, boxSize);
+
+        // Gambar tanda PLUS (+) tegas di tengah papan
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = Math.max(2.5, boxSize * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(mp.x - boxSize * 0.3, mp.y);
+        ctx.lineTo(mp.x + boxSize * 0.3, mp.y);
+        ctx.moveTo(mp.x, mp.y - boxSize * 0.3);
+        ctx.lineTo(mp.x, mp.y + boxSize * 0.3);
+        ctx.stroke();
+
+        if (mp.scale > 3) {
+          ctx.fillStyle = '#facc15';
+          ctx.font = `bold ${Math.max(10, Math.round(mp.scale * 2.5))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`BATAS ${state.cars} SF`, mp.x, mp.y - boxSize * 0.7);
+        }
+      }
+
+      // Render NPC Penumpang & Petugas PKD di Peron
+      platformNPCs.forEach(npc => {
+        if (npc.stationIdx !== sIdx || npc.alpha <= 0.05) return;
+        const dNpc = (st.baseStart + npc.offset) - state.posMeters;
+        if (dNpc < 2.5 || dNpc > 260) return;
+        const lat = npc.role === 'pkd' ? -1.7 : -2.3 - (npc.offset % 3) * 0.45;
+        const pFoot = project(dNpc, lat, 0.85);
+        const pHead = project(dNpc, lat, 2.35);
+        const bodyH = pFoot.y - pHead.y;
+        const bodyW = Math.max(3, bodyH * 0.36);
+
+        ctx.save();
+        ctx.globalAlpha = npc.alpha;
+        ctx.fillStyle = npc.color;
+        ctx.fillRect(pHead.x - bodyW / 2, pHead.y + bodyH * 0.25, bodyW, bodyH * 0.75);
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(pHead.x, pHead.y + bodyH * 0.14, bodyW * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    });
+
+    // 4. Perlintasan Sebidang, Palang Pintu, Pos Penjaga, & NPC Pengendara
+    crossings.forEach(cr => {
+      const d = cr.pos - state.posMeters;
+      if (d < 2 || d > 300) return;
+
+      // Jalan aspal melintang rel
+      const rNearL = project(d - 3.5, -14, 0.03);
+      const rNearR = project(d - 3.5, 14, 0.03);
+      const rFarL = project(d + 3.5, -14, 0.03);
+      const rFarR = project(d + 3.5, 14, 0.03);
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.moveTo(rNearL.x, rNearL.y);
+      ctx.lineTo(rNearR.x, rNearR.y);
+      ctx.lineTo(rFarR.x, rFarR.y);
+      ctx.lineTo(rFarL.x, rFarL.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // POS PENJAGA PALANG PINTU (Sebelah Kanan Rel)
+      const posBase = project(d + 2, 3.2, 0);
+      const posTop = project(d + 2, 3.2, 2.8);
+      const posW = Math.max(14, posBase.scale * 2.2);
+      const posH = posBase.y - posTop.y;
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(posBase.x, posTop.y, posW, posH);
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(posBase.x, posTop.y, posW, posH);
+      // Atap Pos Penjaga
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(posBase.x - 4, posTop.y);
+      ctx.lineTo(posBase.x + posW / 2, posTop.y - posH * 0.35);
+      ctx.lineTo(posBase.x + posW + 4, posTop.y);
+      ctx.closePath();
+      ctx.fill();
+      // Jendela & Petugas PJL di dalam Pos
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(posBase.x + posW * 0.18, posTop.y + posH * 0.2, posW * 0.64, posH * 0.38);
+      ctx.fillStyle = '#f97316'; // Rompi oranye petugas PJL
+      ctx.fillRect(posBase.x + posW * 0.35, posTop.y + posH * 0.34, posW * 0.3, posH * 0.24);
+
+      // PALANG PINTU KERETA (Kiri & Kanan)
+      [-2.1, 2.1].forEach((sideX, idx) => {
+        const pivot = project(d - 3.8, sideX, 1.0);
+        const base = project(d - 3.8, sideX, 0);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = Math.max(3, pivot.scale * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(base.x, base.y);
+        ctx.lineTo(pivot.x, pivot.y);
+        ctx.stroke();
+
+        // Lengan palang merah-putih berputar sesuai gateAngle
+        const dir = idx === 0 ? 1 : -1;
+        const armLen = pivot.scale * 2.1;
+        const ang = -Math.PI / 2 + dir * cr.gateAngle;
+        const endX = pivot.x + Math.cos(ang) * armLen;
+        const endY = pivot.y + Math.sin(ang) * armLen;
+
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = Math.max(3, pivot.scale * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(pivot.x, pivot.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        // Lampu sirene perlintasan berkedip saat palang turun
+        if (cr.gateAngle > 0.2 && Math.floor(performance.now() / 250) % 2 === 0) {
+          ctx.fillStyle = '#ff0000';
+          ctx.beginPath();
+          ctx.arc(pivot.x, pivot.y - pivot.scale * 0.35, Math.max(3, pivot.scale * 0.16), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // NPC Mobil & Motor menunggu di belakang palang pintu
+      const carP = project(d - 3.8, 4.8, 0);
+      const cw = Math.max(12, carP.scale * 1.9);
+      const ch = Math.max(8, carP.scale * 1.1);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(carP.x, carP.y - ch, cw, ch);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(carP.x + 2, carP.y - ch * 0.45, cw * 0.22, ch * 0.22);
+    });
+
+    // 5. Tiang & Kabel Listrik Aliran Atas (LAA / Catenary)
+    const poleStart = Math.floor(state.posMeters / 35) * 35;
+    let prevContact = null;
+    let prevMessenger = null;
+
+    for (let m = poleStart; m <= state.posMeters + 315; m += 35) {
+      const d = m - state.posMeters;
+      if (d < 2) continue;
+
+      const poleBase = project(d, 2.2, 0);
+      const poleTop = project(d, 2.2, 5.6);
+      const armEnd = project(d, 0, 5.2);
+      const contactPt = project(d, 0, 4.75);
+      const messengerPt = project(d, 0, 5.35);
+
+      // Tiang LAA
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = Math.max(2, poleBase.scale * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(poleBase.x, poleBase.y);
+      ctx.lineTo(poleTop.x, poleTop.y);
+      ctx.lineTo(armEnd.x, armEnd.y);
+      ctx.stroke();
+
+      // Kabel Listrik Contact Wire & Messenger Wire
+      if (prevContact) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(prevContact.x, prevContact.y);
+        ctx.lineTo(contactPt.x, contactPt.y);
+        ctx.moveTo(prevMessenger.x, prevMessenger.y);
+        ctx.lineTo(messengerPt.x, messengerPt.y);
+        ctx.stroke();
+      }
+      prevContact = contactPt;
+      prevMessenger = messengerPt;
+    }
+
+    // 6. Bingkai Kabin Masinis & Wiper (Sudut Pandang Dalam Kereta)
+    drawCabInterior(w, h);
+  }
+
+  function drawCabInterior(w, h) {
+    // Pilar kabin kiri, tengah, kanan khas KRL seri 205 / i9000
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w * 0.07, 0);
+    ctx.lineTo(w * 0.04, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(w, 0);
+    ctx.lineTo(w * 0.93, 0);
+    ctx.lineTo(w * 0.96, h);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Pilar pemisah kaca depan kabin
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(w * 0.62, 0, w * 0.022, h);
+
+    // Visor atas kabin
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h * 0.06);
+
+    // Wiper Kaca Depan Masinis
+    ctx.save();
+    ctx.translate(w * 0.34, h * 0.96);
+    ctx.rotate(state.wiperAngle);
+    ctx.strokeStyle = '#020617';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -h * 0.42);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
