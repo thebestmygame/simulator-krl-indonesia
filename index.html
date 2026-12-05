@@ -30,7 +30,7 @@
     #menuOverlay {
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.93);
+      background: rgba(15, 23, 42, 0.94);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -55,7 +55,7 @@
       color: #facc15;
     }
     #menuOverlay p {
-      max-width: 640px;
+      max-width: 680px;
       color: #cbd5e1;
       margin-bottom: 22px;
       line-height: 1.5;
@@ -85,20 +85,20 @@
     .sf-btn span { font-size: 12px; color: #e2e8f0; }
 
     #cabPanel {
-      height: 180px;
+      height: 188px;
       background: linear-gradient(180deg, #1e293b 0%, #0b1120 100%);
       border-top: 4px solid #475569;
       display: grid;
-      grid-template-columns: 1.25fr 1.25fr 1.1fr;
-      gap: 12px;
-      padding: 10px 16px;
+      grid-template-columns: 1.25fr 1.25fr 1.25fr;
+      gap: 10px;
+      padding: 8px 14px;
       z-index: 10;
     }
     .panel-box {
       background: #111827;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -106,36 +106,39 @@
     .panel-title {
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.7px;
       color: #94a3b8;
       border-bottom: 1px solid #1e293b;
-      padding-bottom: 4px;
-      margin-bottom: 4px;
+      padding-bottom: 3px;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
     }
     .hud-row {
       display: flex;
       justify-content: space-between;
-      font-size: 12.5px;
-      margin: 1.5px 0;
+      font-size: 12px;
+      margin: 1px 0;
     }
     .val-highlight { color: #38bdf8; font-weight: 700; }
     .val-warn { color: #facc15; font-weight: 700; }
     .val-ok { color: #4ade80; font-weight: 700; }
+    .val-alert { color: #f87171; font-weight: 700; }
 
     .mc-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
     .mc-btn {
       flex: 1;
-      padding: 9px 6px;
+      padding: 8px 5px;
       border: none;
       border-radius: 6px;
       font-weight: 700;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11.5px;
       color: #fff;
     }
     .btn-brake { background: #dc2626; }
@@ -145,9 +148,9 @@
     .btn-power:hover { background: #22c55e; }
     .notch-display {
       text-align: center;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
-      padding: 5px;
+      padding: 4px;
       border-radius: 6px;
       background: #020617;
       border: 1px solid #334155;
@@ -157,16 +160,16 @@
     .action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
+      gap: 4px;
     }
     .act-btn {
-      padding: 7px;
+      padding: 6px;
       border: 1px solid #475569;
       border-radius: 6px;
       background: #1e293b;
       color: #f8fafc;
       font-weight: 600;
-      font-size: 11.5px;
+      font-size: 11px;
       cursor: pointer;
     }
     .act-btn:hover { background: #334155; }
@@ -176,19 +179,37 @@
 
     #toastMsg {
       position: absolute;
-      top: 14px;
+      top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid #facc15;
       color: #fef08a;
-      padding: 7px 16px;
+      padding: 7px 18px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
       z-index: 15;
       pointer-events: none;
       white-space: nowrap;
+      max-width: 94vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #arrivalBanner {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(185, 28, 28, 0.92);
+      border: 1px solid #fde047;
+      color: #ffffff;
+      padding: 5px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 14;
+      display: none;
     }
   </style>
 </head>
@@ -196,6 +217,7 @@
 
 <div id="canvasWrap">
   <div id="toastMsg">Pilih formasi rangkaian KRL (8, 10, atau 12 Gerbong) untuk memulai</div>
+  <div id="arrivalBanner">PEMBERITAHUAN: Kereta segera tiba di stasiun tujuan!</div>
 
   <div id="menuOverlay">
     <div class="badge-krl">LIN RANGKAS BITUNG • TANAH ABANG (PP)</div>
@@ -224,7 +246,10 @@
 
 <div id="cabPanel">
   <div class="panel-box">
-    <div class="panel-title">Telemetri &amp; Rute PP</div>
+    <div class="panel-title">
+      <span>Telemetri &amp; Rute PP</span>
+      <span id="hudClock" class="val-highlight">06:00 • PAGI</span>
+    </div>
     <div class="hud-row">
       <span>Rangkaian &amp; Jalur:</span>
       <span id="hudSFTrack" class="val-warn">-</span>
@@ -238,17 +263,17 @@
       <span id="hudStation" class="val-highlight">-</span>
     </div>
     <div class="hud-row">
-      <span>Jarak ke (+):</span>
-      <span id="hudDist" class="val-warn">-</span>
+      <span>Jarak ke (+) / Sinyal:</span>
+      <span id="hudDistSignal" class="val-warn">-</span>
     </div>
     <div class="hud-row">
-      <span>Skor:</span>
-      <span id="hudScore" class="val-ok">0</span>
+      <span>Skor • Cuaca • Lampu:</span>
+      <span id="hudExtra" class="val-ok">0 • CERAH • OFF</span>
     </div>
   </div>
 
   <div class="panel-box">
-    <div class="panel-title">Master Controller (W / S) &amp; Pindah Jalur (Q / E)</div>
+    <div class="panel-title">Master Controller (W / S) &amp; Wesel (Q / E)</div>
     <div id="notchText" class="notch-display">NETRAL (N)</div>
     <div class="mc-controls">
       <button class="mc-btn btn-brake" onclick="changeNotch(-1)">REM (S)</button>
@@ -262,12 +287,16 @@
   </div>
 
   <div class="panel-box">
-    <div class="panel-title">Kontrol Kabin &amp; Wesel</div>
+    <div class="panel-title">Kabin, Klakson &amp; Suasana</div>
     <div class="action-grid">
       <button id="btnDoor" class="act-btn" onclick="toggleDoors()">PINTU: TERTUTUP (D)</button>
-      <button class="act-btn horn" onmousedown="playHorn()" ontouchstart="playHorn()">KLAKSON S.35 (H)</button>
-      <button id="btnTrack" class="act-btn" onclick="toggleTrackSwitch()">JALUR: KIRI (Q/E)</button>
+      <button class="act-btn horn"
+        onmousedown="startHorn()" onmouseup="stopHorn()" onmouseleave="stopHorn()"
+        ontouchstart="startHorn()" ontouchend="stopHorn()">KLAKSON PENDEK/PANJANG (H)</button>
+      <button id="btnTrack" class="act-btn" onclick="toggleTrackSwitch()">JALUR: KANAN (Q/E)</button>
+      <button id="btnWeather" class="act-btn" onclick="cycleWeatherTime()">CUACA/WAKTU: AUTO</button>
       <button id="btnWiper" class="act-btn" onclick="toggleWiper()">WIPER: MATI</button>
+      <button id="btnCrowd" class="act-btn active" onclick="toggleCrowdAudio()">SUARA ORANG: ON</button>
     </div>
   </div>
 </div>
@@ -276,27 +305,101 @@
   const canvas = document.getElementById('simCanvas');
   const ctx = canvas.getContext('2d');
 
+  // Audio Synthesizer: Klakson Pendek/Panjang, Chime, Suara Obrolan Orang, & Pengumuman Stasiun
   let audioCtx = null;
+  let hornOsc1 = null, hornOsc2 = null, hornGain = null, hornStartTime = 0;
+  let crowdGain = null, crowdFilter = null, crowdAudioOn = true;
+
   function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      setupCrowdAmbience();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
   }
-  function playHorn() {
+
+  // Suara gumaman/obrolan orang-orang di stasiun (filtered noise + modulasi percakapan)
+  function setupCrowdAmbience() {
+    const bufferSize = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.4;
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    crowdFilter = audioCtx.createBiquadFilter();
+    crowdFilter.type = 'bandpass';
+    crowdFilter.frequency.value = 520;
+    crowdFilter.Q.value = 0.8;
+
+    crowdGain = audioCtx.createGain();
+    crowdGain.gain.value = 0;
+
+    noise.connect(crowdFilter);
+    crowdFilter.connect(crowdGain);
+    crowdGain.connect(audioCtx.destination);
+    noise.start();
+  }
+
+  function updateCrowdAmbience(active) {
+    if (!audioCtx || !crowdGain) return;
+    const target = (active && crowdAudioOn) ? 0.065 : 0.0;
+    crowdGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.25);
+    if (active && crowdAudioOn) {
+      crowdFilter.frequency.setTargetAtTime(420 + Math.sin(performance.now() * 0.004) * 180, audioCtx.currentTime, 0.2);
+    }
+  }
+
+  function toggleCrowdAudio() {
     initAudio();
-    const now = audioCtx.currentTime;
-    [311, 392].forEach(freq => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.65);
-    });
-    showToast('Semboyan 35 dibunyikan!');
+    crowdAudioOn = !crowdAudioOn;
+    const btn = document.getElementById('btnCrowd');
+    btn.textContent = crowdAudioOn ? 'SUARA ORANG: ON' : 'SUARA ORANG: OFF';
+    btn.classList.toggle('active', crowdAudioOn);
+    if (!crowdAudioOn && crowdGain) crowdGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
   }
+
+  function startHorn() {
+    initAudio();
+    if (hornOsc1) return;
+    hornStartTime = performance.now();
+    hornGain = audioCtx.createGain();
+    hornGain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+    hornGain.connect(audioCtx.destination);
+
+    hornOsc1 = audioCtx.createOscillator();
+    hornOsc2 = audioCtx.createOscillator();
+    hornOsc1.type = 'sawtooth';
+    hornOsc2.type = 'sawtooth';
+    hornOsc1.frequency.setValueAtTime(293.66, audioCtx.currentTime); // D4
+    hornOsc2.frequency.setValueAtTime(369.99, audioCtx.currentTime); // F#4
+
+    hornOsc1.connect(hornGain);
+    hornOsc2.connect(hornGain);
+    hornOsc1.start();
+    hornOsc2.start();
+  }
+
+  function stopHorn() {
+    if (!hornOsc1 || !audioCtx) return;
+    const durMs = performance.now() - hornStartTime;
+    const jenis = durMs >= 550 ? 'PANJANG' : 'PENDEK';
+    try {
+      hornGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+      hornOsc1.stop(audioCtx.currentTime + 0.12);
+      hornOsc2.stop(audioCtx.currentTime + 0.12);
+    } catch (e) {}
+    hornOsc1 = null;
+    hornOsc2 = null;
+    hornGain = null;
+    showToast(`Klakson ${jenis} dibunyikan (${(durMs / 1000).toFixed(1)} dtk)`);
+  }
+
   function playDoorChime() {
     initAudio();
     const now = audioCtx.currentTime;
@@ -314,6 +417,17 @@
     });
   }
 
+  function announceStation(text) {
+    showToast(`PENGUMUMAN: ${text}`);
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'id-ID';
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+  }
+
   // Urutan 20 Stasiun Tanah Abang -> Rangkas Bitung
   const stationNames = [
     'TANAH ABANG', 'PALMERAH', 'KEBAYORAN', 'PONDOK RANJI', 'JURANG MANGU',
@@ -322,62 +436,72 @@
     'TIGARAKSA', 'CIKOYA', 'MAJA', 'CITERAS', 'RANGKAS BITUNG'
   ];
 
-  // Jarak antar stasiun dibuat realistis & nyaman dimainkan (meter)
   const stations = stationNames.map((name, idx) => ({
     name,
     baseStart: 300 + idx * 450,
     platformLen: 220,
+    announcedApproach: false,
+    announcedArrival: false,
     servedOutbound: false,
     servedInbound: false
   }));
 
   const routeEndMeters = stations[stations.length - 1].baseStart + 260;
 
-  // Titik wesel / rel penghubung antar 2 jalur
+  // Titik wesel / jalur penghubung antar 2 jalur
   const switches = [
-    { pos: 650, len: 90 },
-    { pos: 1550, len: 90 },
-    { pos: 2450, len: 90 },
-    { pos: 3350, len: 90 },
-    { pos: 4250, len: 90 },
-    { pos: 5150, len: 90 },
-    { pos: 6050, len: 90 },
-    { pos: 6950, len: 90 },
-    { pos: 7850, len: 90 },
-    { pos: 8750, len: 90 }
+    { pos: 620, len: 85 },
+    { pos: 1520, len: 85 },
+    { pos: 2420, len: 85 },
+    { pos: 3320, len: 85 },
+    { pos: 4220, len: 85 },
+    { pos: 5120, len: 85 },
+    { pos: 6020, len: 85 },
+    { pos: 6920, len: 85 },
+    { pos: 7820, len: 85 },
+    { pos: 8720, len: 85 }
   ];
 
-  // Perlintasan sebidang + pos penjaga
-  const crossings = stations.slice(0, -1).map((st, idx) => ({
-    pos: st.baseStart + 330,
-    gateAngle: 0
+  // Titik sinyal kereta (lampu merah / kuning / hijau)
+  const signals = stations.map((st, idx) => ({
+    pos: st.baseStart - 95,
+    id: `SIG-${idx + 1}`,
+    state: 'RED' // Diperbarui dinamis berdasarkan jarak & okupansi
   }));
 
-  // Gedung & pohon kiri-kanan sepanjang rute
+  // Gedung-gedung besar & pohon-pohon besar di kiri dan kanan
   const sceneryItems = [];
   function generateScenery() {
     sceneryItems.length = 0;
-    for (let m = 40; m <= routeEndMeters + 300; m += 28) {
-      // Sisi kiri (-1) dan sisi kanan (+1)
+    for (let m = 40; m <= routeEndMeters + 300; m += 26) {
       [-1, 1].forEach(side => {
-        const isBuilding = ((m / 28 + (side > 0 ? 1 : 0)) % 3 === 0);
+        const isBigBuilding = ((m / 26 + (side > 0 ? 1 : 0)) % 2 === 0);
         sceneryItems.push({
-          pos: m + (Math.sin(m * 0.7 + side) * 5),
+          pos: m + Math.sin(m * 0.6 + side) * 4,
           side,
-          type: isBuilding ? 'building' : 'tree',
-          lat: side * (4.4 + ((m * 13) % 5) * 0.65),
-          w: isBuilding ? 2.4 + ((m * 7) % 3) * 0.5 : 1.0,
-          h: isBuilding ? 4.2 + ((m * 11) % 5) * 1.1 : 3.2 + ((m * 3) % 3) * 0.5,
-          color: isBuilding
-            ? ['#64748b', '#475569', '#78716c', '#52525b', '#3b82f6'][Math.abs(m + side) % 5]
-            : ['#15803d', '#166534', '#16a34a'][Math.abs(m) % 3]
+          type: isBigBuilding ? 'big_building' : 'big_tree',
+          lat: side * (5.2 + ((m * 17) % 5) * 0.85),
+          w: isBigBuilding ? 3.8 + ((m * 7) % 3) * 0.9 : 1.7,
+          h: isBigBuilding ? 8.5 + ((m * 13) % 7) * 1.8 : 5.4 + ((m * 5) % 3) * 0.9,
+          color: isBigBuilding
+            ? ['#334155', '#475569', '#1e3a8a', '#52525b', '#0f766e'][Math.abs(m + side) % 5]
+            : ['#15803d', '#166534', '#14532d'][Math.abs(m) % 3]
         });
       });
     }
   }
   generateScenery();
 
-  // NPC Penumpang & PKD per stasiun
+  // Kereta NPC yang aktif melintas
+  const npcTrains = [
+    { pos: 950, speed: 13, dir: -1, lane: 0, cars: 8 },   // Berpapasan di jalur kiri
+    { pos: 2100, speed: 14, dir: -1, lane: 0, cars: 10 },
+    { pos: 3600, speed: 12, dir: 1, lane: 1, cars: 10 },   // Di depan di jalur kanan
+    { pos: 5400, speed: 13, dir: -1, lane: 0, cars: 12 },
+    { pos: 7200, speed: 14, dir: -1, lane: 0, cars: 8 }
+  ];
+
+  // NPC Penumpang & PKD di peron kanan
   const platformNPCs = [];
   function generateNPCs() {
     platformNPCs.length = 0;
@@ -403,6 +527,14 @@
     });
   }
 
+  // Butiran hujan
+  const raindrops = Array.from({ length: 130 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    speed: 0.7 + Math.random() * 0.6,
+    len: 10 + Math.random() * 12
+  }));
+
   const state = {
     started: false,
     cars: 10,
@@ -410,15 +542,26 @@
     speedMs: 0,
     notch: 0,
     direction: 1,       // +1: Tanah Abang -> Rangkas Bitung, -1: Rangkas Bitung -> Tanah Abang
-    trackLane: 0,       // 0: Jalur Kiri (lateral -0.85), 1: Jalur Kanan (lateral +0.85)
-    targetLane: 0,
-    laneBlend: 0,       // 0..1 saat berpindah jalur lewat wesel
+    trackLane: 1,       // 0: Jalur Kiri (-0.85), 1: Jalur Kanan (+0.85) — default di kanan sesuai peron
+    targetLane: 1,
+    laneBlend: 0,
     doorsOpen: false,
     wiperOn: false,
     wiperAngle: 0,
     score: 0,
-    boardingTimer: 0
+    boardingTimer: 0,
+    timeMinutes: 6 * 60, // Mulai jam 06:00 pagi (berjalan terus)
+    weatherMode: 'AUTO', // AUTO, CERAH, HUJAN
+    isRaining: false,
+    headlightOn: false,
+    presetIdx: 0
   };
+
+  function getCurveOffset(metersAhead) {
+    // Tikungan halus berkelok sepanjang rute
+    const worldM = state.posMeters + state.direction * metersAhead;
+    return Math.sin(worldM * 0.0045) * 2.2 - Math.sin(state.posMeters * 0.0045) * 2.2;
+  }
 
   function getStopMarkPos(st) {
     const offsetByCars = state.cars === 8 ? 145 : state.cars === 10 ? 175 : 205;
@@ -457,30 +600,54 @@
   }
 
   function startGame(cars) {
+    initAudio();
     state.cars = cars;
     state.posMeters = 80;
     state.speedMs = 0;
     state.notch = 0;
     state.direction = 1;
-    state.trackLane = 0;
-    state.targetLane = 0;
+    state.trackLane = 1;
+    state.targetLane = 1;
     state.laneBlend = 0;
     state.doorsOpen = false;
     state.score = 0;
-    stations.forEach(s => { s.servedOutbound = false; s.servedInbound = false; });
+    stations.forEach(s => {
+      s.servedOutbound = false;
+      s.servedInbound = false;
+      s.announcedApproach = false;
+      s.announcedArrival = false;
+    });
     generateNPCs();
 
     document.getElementById('menuOverlay').style.display = 'none';
     state.started = true;
     updateNotchUI();
     updateTrackUI();
-    showToast(`Dinas ${cars} SF dimulai! Tujuan pertama: STASIUN PALMERAH (dari Tanah Abang).`);
+    announceStation(`Dinas ${cars} gerbong dimulai di jalur kanan. Stasiun berikutnya Palmerah.`);
+  }
+
+  function cycleWeatherTime() {
+    initAudio();
+    const presets = [
+      { label: 'AUTO', mins: null, rain: null },
+      { label: 'PAGI CERAH', mins: 7 * 60 + 30, rain: false },
+      { label: 'SIANG CERAH', mins: 12 * 60 + 30, rain: false },
+      { label: 'SORE HUJAN', mins: 17 * 60 + 15, rain: true },
+      { label: 'MALAM CERAH', mins: 21 * 60, rain: false },
+      { label: 'MALAM HUJAN', mins: 22 * 60 + 30, rain: true }
+    ];
+    state.presetIdx = (state.presetIdx + 1) % presets.length;
+    const p = presets[state.presetIdx];
+    state.weatherMode = p.label;
+    if (p.mins !== null) state.timeMinutes = p.mins;
+    document.getElementById('btnWeather').textContent = `CUACA/WAKTU: ${p.label}`;
+    showToast(`Mode waktu & cuaca diatur ke: ${p.label}`);
   }
 
   function changeNotch(delta) {
     if (!state.started) return;
     if (state.doorsOpen && delta > 0) {
-      showToast('Tutup pintu kereta (D) terlebih dahulu sebelum menambah tenaga!');
+      showToast('Tutup pintu kereta (D) terlebih dahulu sebelum menjalankan KRL!');
       return;
     }
     state.notch = Math.max(-4, Math.min(4, state.notch + delta));
@@ -495,15 +662,15 @@
   function toggleTrackSwitch() {
     if (!state.started) return;
     if (state.laneBlend > 0 && state.laneBlend < 1) {
-      showToast('Kereta sedang melintasi wesel perpindahan jalur...');
+      showToast('Kereta sedang melintasi wesel...');
       return;
     }
     state.targetLane = state.trackLane === 0 ? 1 : 0;
     state.laneBlend = 0.01;
     updateTrackUI();
     showToast(state.targetLane === 1
-      ? 'Wesel diarahkan ke JALUR KANAN — melintas rel penghubung!'
-      : 'Wesel diarahkan ke JALUR KIRI — melintas rel penghubung!');
+      ? 'Berpindah ke JALUR KANAN (sejajar peron stasiun)'
+      : 'Berpindah ke JALUR KIRI');
   }
 
   function updateTrackUI() {
@@ -523,6 +690,7 @@
     const btn = document.getElementById('btnDoor');
     btn.textContent = state.doorsOpen ? 'PINTU: TERBUKA (D)' : 'PINTU: TERTUTUP (D)';
     btn.classList.toggle('active', state.doorsOpen);
+    updateCrowdAmbience(state.doorsOpen);
   }
 
   function toggleWiper() {
@@ -552,16 +720,74 @@
     if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') changeNotch(-1);
     if (e.key === 'n' || e.key === 'N') setNeutral();
     if (e.key === 'd' || e.key === 'D') toggleDoors();
-    if (e.key === 'h' || e.key === 'H') playHorn();
+    if (e.key === 'h' || e.key === 'H') startHorn();
     if (e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E') toggleTrackSwitch();
   });
+
+  window.addEventListener('keyup', e => {
+    if (e.key === 'h' || e.key === 'H') stopHorn();
+  });
+
+  function getPeriodName(hour) {
+    if (hour >= 5 && hour < 11) return 'PAGI';
+    if (hour >= 11 && hour < 15) return 'SIANG';
+    if (hour >= 15 && hour < 18) return 'SORE';
+    return 'MALAM';
+  }
 
   let lastTime = performance.now();
   function update(dt) {
     if (!state.started) return;
 
-    const massFactor = state.cars === 8 ? 1.08 : state.cars === 10 ? 0.96 : 0.85;
+    // Siklus waktu berjalan (1 detik nyata = ~1.5 menit waktu simulasi)
+    state.timeMinutes = (state.timeMinutes + dt * 1.5) % (24 * 60);
+    const hour = Math.floor(state.timeMinutes / 60);
+    const minute = Math.floor(state.timeMinutes % 60);
+    const period = getPeriodName(hour);
 
+    // Tentukan cuaca hujan / cerah
+    if (state.weatherMode === 'AUTO') {
+      const cycleRain = Math.sin(state.timeMinutes * 0.035) > 0.62;
+      state.isRaining = cycleRain;
+    } else {
+      state.isRaining = state.weatherMode.includes('HUJAN');
+    }
+
+    // Lampu depan kereta menyala otomatis saat malam atau hujan
+    state.headlightOn = (period === 'MALAM' || state.isRaining);
+    if (state.isRaining && !state.wiperOn) {
+      state.wiperOn = true;
+      document.getElementById('btnWiper').textContent = 'WIPER: AKTIF';
+      document.getElementById('btnWiper').classList.add('active');
+    }
+
+    // Pembaruan sinyal kereta (Merah jika stasiun di depan belum terlayani & kereta mendekat)
+    const activeIdx = getActiveStationIndex();
+    const activeSt = stations[activeIdx];
+    const distToActiveSt = (activeSt.baseStart - state.posMeters) * state.direction;
+
+    signals.forEach((sig, idx) => {
+      const distSig = (sig.pos - state.posMeters) * state.direction;
+      if (idx === activeIdx && distToActiveSt > 0 && distToActiveSt < 140) {
+        sig.state = 'RED';
+      } else if (distSig > 0 && distSig < 260) {
+        sig.state = 'YELLOW';
+      } else {
+        sig.state = 'GREEN';
+      }
+    });
+
+    // Jika mendekati sinyal merah tanpa direm, beri peringatan
+    const nearRed = signals.some(sig => {
+      const d = (sig.pos - state.posMeters) * state.direction;
+      return sig.state === 'RED' && d > 0 && d < 35 && state.speedMs > 4;
+    });
+    if (nearRed) {
+      showToast('PERINGATAN SINYAL MERAH! Kurangi kecepatan / lakukan pengereman (S).');
+    }
+
+    // Fisika kecepatan & bobot gerbong
+    const massFactor = state.cars === 8 ? 1.08 : state.cars === 10 ? 0.96 : 0.85;
     if (state.doorsOpen) {
       state.speedMs = 0;
     } else if (state.notch > 0) {
@@ -572,54 +798,60 @@
       state.speedMs = Math.max(0, state.speedMs - 0.08 * dt);
     }
 
-    // Maju ke arah Rangkas Bitung (+1) atau kembali ke Tanah Abang (-1)
     state.posMeters += state.direction * state.speedMs * dt;
 
-    // Proses perpindahan antar jalur kiri dan kanan
+    // Pindah jalur kiri / kanan via wesel
     if (state.targetLane !== state.trackLane) {
-      state.laneBlend = Math.min(1, state.laneBlend + (Math.max(0.4, state.speedMs * 0.08)) * dt);
+      state.laneBlend = Math.min(1, state.laneBlend + Math.max(0.45, state.speedMs * 0.09) * dt);
       if (state.laneBlend >= 1) {
         state.trackLane = state.targetLane;
         state.laneBlend = 0;
       }
     }
 
-    // Jika sampai di ujung Rangkas Bitung, otomatis putar balik menuju Tanah Abang
+    // Putar balik di Rangkas Bitung <-> Tanah Abang
     if (state.direction === 1 && state.posMeters >= routeEndMeters) {
       state.direction = -1;
       state.speedMs = 0;
       state.notch = 0;
       updateNotchUI();
-      showToast('Tiba di RANGKAS BITUNG! Rangkaian berbalik arah menuju TANAH ABANG.');
+      announceStation('Tiba di Stasiun Rangkas Bitung. Kereta berbalik arah menuju Tanah Abang.');
     } else if (state.direction === -1 && state.posMeters <= 80) {
       state.direction = 1;
       state.speedMs = 0;
       state.notch = 0;
-      stations.forEach(s => { s.servedOutbound = false; s.servedInbound = false; });
+      stations.forEach(s => {
+        s.servedOutbound = false;
+        s.servedInbound = false;
+        s.announcedApproach = false;
+        s.announcedArrival = false;
+      });
       generateNPCs();
       updateNotchUI();
-      showToast('Kembali tiba di TANAH ABANG! Satu putaran PP selesai — siap dinas berikutnya.');
+      announceStation('Tiba kembali di Stasiun Tanah Abang. Satu putaran perjalanan selesai.');
     }
 
-    if (state.wiperOn) {
-      state.wiperAngle = Math.sin(performance.now() * 0.006) * 0.75;
+    // Pemberitahuan segera sampai & pengumuman kedatangan di stasiun
+    const banner = document.getElementById('arrivalBanner');
+    if (distToActiveSt > 0 && distToActiveSt < 180) {
+      banner.style.display = 'block';
+      banner.textContent = `PEMBERITAHUAN: Kereta segera tiba di Stasiun ${activeSt.name} (${Math.round(distToActiveSt)} m)`;
+      if (!activeSt.announcedApproach && distToActiveSt < 150) {
+        activeSt.announcedApproach = true;
+        announceStation(`Perhatian, kereta sebentar lagi tiba di Stasiun ${activeSt.name}.`);
+      }
     } else {
-      state.wiperAngle *= 0.9;
+      banner.style.display = 'none';
     }
 
-    crossings.forEach(cr => {
-      const distToCross = Math.abs(cr.pos - state.posMeters);
-      cr.gateAngle = distToCross < 220
-        ? Math.min(Math.PI / 2, cr.gateAngle + 1.8 * dt)
-        : Math.max(0, cr.gateAngle - 1.4 * dt);
-    });
-
-    const activeIdx = getActiveStationIndex();
-    const activeSt = stations[activeIdx];
     const stopMark = getStopMarkPos(activeSt);
     const distToStop = (stopMark - state.posMeters) * state.direction;
 
-    // Jika terlewat cukup jauh dari tanda (+) stasiun tanpa berhenti, tandai stasiun dilewati
+    if (Math.abs(distToStop) <= 10 && state.speedMs < 2 && !activeSt.announcedArrival) {
+      activeSt.announcedArrival = true;
+      announceStation(`Kereta tiba di Stasiun ${activeSt.name}, peron di sebelah kanan.`);
+    }
+
     if (distToStop < -35) {
       if (state.direction === 1) activeSt.servedOutbound = true;
       else activeSt.servedInbound = true;
@@ -627,6 +859,7 @@
 
     if (state.doorsOpen && state.speedMs === 0 && Math.abs(distToStop) <= 8) {
       state.boardingTimer += dt;
+      updateCrowdAmbience(true);
       platformNPCs.forEach(npc => {
         if (npc.stationIdx === activeIdx && npc.role === 'passenger') {
           npc.alpha = Math.max(0, npc.alpha - 0.55 * dt);
@@ -641,6 +874,7 @@
         showToast(`Naik/turun penumpang di ${activeSt.name} selesai (+${bonus} poin)! Tutup pintu (D).`);
       }
     } else {
+      updateCrowdAmbience(false);
       platformNPCs.forEach(npc => {
         if (npc.role === 'passenger' && npc.alpha > 0.05) {
           npc.offset += npc.walkDir * 10 * dt;
@@ -649,15 +883,45 @@
       });
     }
 
+    // Gerakkan kereta NPC
+    npcTrains.forEach(nt => {
+      nt.pos += nt.dir * nt.speed * dt;
+      if (nt.pos < 100) nt.pos = routeEndMeters - 100;
+      if (nt.pos > routeEndMeters) nt.pos = 120;
+    });
+
+    // Gerakkan hujan
+    if (state.isRaining) {
+      raindrops.forEach(r => {
+        r.y += r.speed * dt * 1.6;
+        r.x -= 0.15 * dt;
+        if (r.y > 1) { r.y = -0.05; r.x = Math.random(); }
+        if (r.x < 0) r.x = 1;
+      });
+    }
+
+    // Wiper
+    if (state.wiperOn) {
+      state.wiperAngle = Math.sin(performance.now() * 0.007) * 0.75;
+    } else {
+      state.wiperAngle *= 0.9;
+    }
+
+    // Update HUD
+    const hh = String(hour).padStart(2, '0');
+    const mm = String(minute).padStart(2, '0');
+    document.getElementById('hudClock').textContent = `${hh}:${mm} • ${period}`;
+
     const laneName = state.targetLane === 0 ? 'Jalur Kiri' : 'Jalur Kanan';
     document.getElementById('hudSFTrack').textContent = `${state.cars} SF • ${laneName}`;
     document.getElementById('hudDir').textContent = state.direction === 1
       ? 'Tanah Abang → Rangkas Bitung'
       : 'Rangkas Bitung → Tanah Abang';
     document.getElementById('hudStation').textContent = activeSt.name;
-    document.getElementById('hudDist').textContent = `${distToStop.toFixed(1)} m`;
+    document.getElementById('hudDistSignal').textContent = `${distToStop.toFixed(1)} m • Sinyal ${signals[activeIdx].state}`;
+    document.getElementById('hudExtra').textContent =
+      `${state.score} • ${state.isRaining ? 'HUJAN' : 'CERAH'} • LAMPU ${state.headlightOn ? 'ON' : 'OFF'}`;
     document.getElementById('hudSpeed').textContent = `${Math.round(state.speedMs * 3.6)} km/j`;
-    document.getElementById('hudScore').textContent = state.score;
   }
 
   function getCurrentLateralOffset() {
@@ -677,43 +941,64 @@
     const z = Math.max(2, distAhead);
     const scale = 320 / z;
     const camShiftX = getCurrentLateralOffset() * 0.45;
+    const curveX = getCurveOffset(distAhead);
     return {
-      x: vanishX + (lateralX - camShiftX) * scale,
+      x: vanishX + (lateralX + curveX - camShiftX) * scale,
       y: horizonY + (2.2 - heightY) * scale,
       scale
     };
+  }
+
+  function getSkyColors() {
+    const hour = Math.floor(state.timeMinutes / 60);
+    if (state.isRaining) return ['#334155', '#64748b', '#1e293b'];
+    if (hour >= 5 && hour < 10) return ['#38bdf8', '#fde68a', '#3f6212'];
+    if (hour >= 10 && hour < 16) return ['#0284c7', '#bae6fd', '#4d7c0f'];
+    if (hour >= 16 && hour < 19) return ['#c2410c', '#fdba74', '#365314'];
+    return ['#020617', '#1e293b', '#14532d'];
   }
 
   function render() {
     const w = canvas.width;
     const h = canvas.height;
     const horizonY = h * 0.46;
+    const [topSky, botSky, groundCol] = getSkyColors();
 
     // Langit & Tanah
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#0284c7');
-    skyGrad.addColorStop(1, '#bae6fd');
+    skyGrad.addColorStop(0, topSky);
+    skyGrad.addColorStop(1, botSky);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, horizonY);
 
-    ctx.fillStyle = '#3f6212';
+    ctx.fillStyle = groundCol;
     ctx.fillRect(0, horizonY, w, h - horizonY);
 
-    // Hamparan batu kricak untuk 2 jalur
-    const pFarL = project(320, -2.2, 0);
-    const pFarR = project(320, 2.2, 0);
-    const pNearR = project(2, 2.2, 0);
-    const pNearL = project(2, -2.2, 0);
+    // Sorot lampu depan kereta saat malam atau hujan
+    if (state.headlightOn) {
+      const beamGrad = ctx.createRadialGradient(w * 0.5, h * 0.72, 20, w * 0.5, horizonY + 30, w * 0.45);
+      beamGrad.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+      beamGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(0, horizonY - 40, w, h - horizonY + 40);
+    }
+
+    // Batu kricak 2 jalur
     ctx.fillStyle = '#475569';
     ctx.beginPath();
-    ctx.moveTo(pFarL.x, pFarL.y);
-    ctx.lineTo(pFarR.x, pFarR.y);
-    ctx.lineTo(pNearR.x, pNearR.y);
-    ctx.lineTo(pNearL.x, pNearL.y);
+    for (let d = 310; d >= 2; d -= 20) {
+      const pL = project(d, -2.2, 0);
+      if (d === 310) ctx.moveTo(pL.x, pL.y);
+      else ctx.lineTo(pL.x, pL.y);
+    }
+    for (let d = 2; d <= 310; d += 20) {
+      const pR = project(d, 2.2, 0);
+      ctx.lineTo(pR.x, pR.y);
+    }
     ctx.closePath();
     ctx.fill();
 
-    // Bantalan rel di Jalur Kiri (-0.85) dan Jalur Kanan (+0.85)
+    // Bantalan rel
     const sleeperStart = Math.floor((state.posMeters - 20) / 2.5) * 2.5;
     for (let m = sleeperStart; m < state.posMeters + 310; m += 2.5) {
       const d = (m - state.posMeters) * state.direction;
@@ -730,19 +1015,20 @@
       });
     }
 
-    // 4 Batang Rel Baja (2 Jalur Paralel)
+    // 4 Batang Rel Baja
     [-1.25, -0.45, 0.45, 1.25].forEach(rx => {
-      const pFar = project(320, rx, 0.08);
-      const pNear = project(2, rx, 0.08);
       ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(pFar.x, pFar.y);
-      ctx.lineTo(pNear.x, pNear.y);
+      for (let d = 310; d >= 2; d -= 25) {
+        const pt = project(d, rx, 0.08);
+        if (d === 310) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
       ctx.stroke();
     });
 
-    // Wesel / Jalur Penghubung Antar 2 Jalur
+    // Wesel / jalur penghubung
     switches.forEach(sw => {
       const d1 = (sw.pos - state.posMeters) * state.direction;
       const d2 = (sw.pos + sw.len - state.posMeters) * state.direction;
@@ -750,57 +1036,78 @@
       const a = project(Math.max(2, d1), -0.45, 0.08);
       const b = project(Math.max(2, d2), 0.45, 0.08);
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     });
 
-    // Gedung & Pohon di Kiri dan Kanan
+    // Gedung-gedung besar & pohon-pohon besar di kiri dan kanan
     sceneryItems.forEach(item => {
       const d = (item.pos - state.posMeters) * state.direction;
       if (d < 3 || d > 300) return;
       const base = project(d, item.lat, 0);
       const top = project(d, item.lat, item.h);
-      const bw = Math.max(4, base.scale * item.w * 0.55);
-      const bh = Math.max(6, base.y - top.y);
+      const bw = Math.max(8, base.scale * item.w * 0.65);
+      const bh = Math.max(12, base.y - top.y);
 
-      if (item.type === 'building') {
+      if (item.type === 'big_building') {
         ctx.fillStyle = item.color;
         ctx.fillRect(base.x - bw / 2, top.y, bw, bh);
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.5;
         ctx.strokeRect(base.x - bw / 2, top.y, bw, bh);
 
-        // Jendela gedung
-        if (bh > 22) {
-          ctx.fillStyle = '#fde68a';
-          const rows = Math.min(5, Math.floor(bh / 16));
+        if (bh > 24) {
+          ctx.fillStyle = state.headlightOn || getPeriodName(Math.floor(state.timeMinutes / 60)) === 'MALAM' ? '#fde047' : '#e0f2fe';
+          const rows = Math.min(8, Math.floor(bh / 14));
           for (let r = 1; r < rows; r++) {
             const wy = top.y + r * (bh / rows);
-            ctx.fillRect(base.x - bw * 0.28, wy, bw * 0.18, bh * 0.05);
-            ctx.fillRect(base.x + bw * 0.1, wy, bw * 0.18, bh * 0.05);
+            ctx.fillRect(base.x - bw * 0.3, wy, bw * 0.2, bh * 0.045);
+            ctx.fillRect(base.x + bw * 0.1, wy, bw * 0.2, bh * 0.045);
           }
         }
       } else {
-        // Batang pohon
         ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = Math.max(2, base.scale * 0.14);
+        ctx.lineWidth = Math.max(3, base.scale * 0.22);
         ctx.beginPath();
         ctx.moveTo(base.x, base.y);
-        ctx.lineTo(base.x, top.y + bh * 0.35);
+        ctx.lineTo(base.x, top.y + bh * 0.4);
         ctx.stroke();
 
-        // Tajuk pohon rindang
         ctx.fillStyle = item.color;
         ctx.beginPath();
-        ctx.arc(base.x, top.y + bh * 0.28, Math.max(5, bw * 0.75), 0, Math.PI * 2);
+        ctx.arc(base.x, top.y + bh * 0.3, Math.max(9, bw * 0.95), 0, Math.PI * 2);
         ctx.fill();
       }
     });
 
-    // Stasiun, Tanda Batas (+), & NPC Penumpang
+    // Titik Sinyal Kereta (Lampu Merah / Kuning / Hijau)
+    signals.forEach(sig => {
+      const d = (sig.pos - state.posMeters) * state.direction;
+      if (d < 3 || d > 270) return;
+      const base = project(d, 1.65, 0);
+      const head = project(d, 1.65, 3.8);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = Math.max(2, base.scale * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y);
+      ctx.lineTo(head.x, head.y);
+      ctx.stroke();
+
+      const r = Math.max(4, head.scale * 0.25);
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(head.x - r, head.y - r * 1.4, r * 2, r * 2.8);
+
+      const lampColor = sig.state === 'RED' ? '#ef4444' : sig.state === 'YELLOW' ? '#facc15' : '#22c55e';
+      ctx.fillStyle = lampColor;
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, r * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Peron Stasiun di SEBELAH KANAN (+1.65 .. +3.6) agar sejajar dengan Jalur Kanan
     stations.forEach((st, sIdx) => {
       const d1 = (st.baseStart - state.posMeters) * state.direction;
       const d2 = (st.baseStart + st.platformLen - state.posMeters) * state.direction;
@@ -809,10 +1116,10 @@
       const z1 = Math.max(2, Math.min(d1, d2));
       const z2 = Math.min(310, Math.max(d1, d2));
 
-      const p1In = project(z1, -1.75, 0.85);
-      const p1Out = project(z1, -3.8, 0.85);
-      const p2In = project(z2, -1.75, 0.85);
-      const p2Out = project(z2, -3.8, 0.85);
+      const p1In = project(z1, 1.65, 0.85);
+      const p1Out = project(z1, 3.7, 0.85);
+      const p2In = project(z2, 1.65, 0.85);
+      const p2Out = project(z2, 3.7, 0.85);
 
       ctx.fillStyle = '#cbd5e1';
       ctx.beginPath();
@@ -826,7 +1133,7 @@
       // Papan Nama Stasiun
       const dSign = (st.baseStart + 45 - state.posMeters) * state.direction;
       if (dSign > 3 && dSign < 260) {
-        const sp = project(dSign, -2.5, 2.7);
+        const sp = project(dSign, 2.5, 2.7);
         const bw = Math.max(24, sp.scale * 1.4);
         const bh = Math.max(10, sp.scale * 0.45);
         ctx.fillStyle = '#1e3a8a';
@@ -841,11 +1148,11 @@
         }
       }
 
-      // Tanda Batas Berhenti (+)
+      // Tanda Batas Berhenti (+) di peron kanan
       const stopMark = getStopMarkPos(st);
       const dMark = (stopMark - state.posMeters) * state.direction;
       if (dMark > 2 && dMark < 260) {
-        const mp = project(dMark, -1.85, 1.65);
+        const mp = project(dMark, 1.75, 1.65);
         const boxSize = Math.max(12, mp.scale * 0.68);
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(mp.x - boxSize / 2, mp.y - boxSize / 2, boxSize, boxSize);
@@ -863,12 +1170,12 @@
         ctx.stroke();
       }
 
-      // NPC Penumpang & PKD
+      // NPC Penumpang & PKD di peron kanan
       platformNPCs.forEach(npc => {
         if (npc.stationIdx !== sIdx || npc.alpha <= 0.05) return;
         const dNpc = (st.baseStart + npc.offset - state.posMeters) * state.direction;
         if (dNpc < 2.5 || dNpc > 240) return;
-        const lat = npc.role === 'pkd' ? -2.0 : -2.65 - (npc.offset % 3) * 0.35;
+        const lat = npc.role === 'pkd' ? 1.95 : 2.55 + (npc.offset % 3) * 0.35;
         const pFoot = project(dNpc, lat, 0.85);
         const pHead = project(dNpc, lat, 2.25);
         const bodyH = pFoot.y - pHead.y;
@@ -885,34 +1192,33 @@
       });
     });
 
-    // Perlintasan + Pos Penjaga
-    crossings.forEach(cr => {
-      const d = (cr.pos - state.posMeters) * state.direction;
-      if (d < 2 || d > 280) return;
+    // Kereta NPC yang aktif melintas
+    npcTrains.forEach(nt => {
+      for (let c = 0; c < Math.min(4, nt.cars); c++) {
+        const carCenter = nt.pos - nt.dir * (c * 21);
+        const d = (carCenter - state.posMeters) * state.direction;
+        if (d < 4 || d > 280) continue;
+        const laneX = nt.lane === 0 ? -0.85 : 0.85;
+        const pBot = project(d, laneX, 0.25);
+        const pTop = project(d, laneX, 3.2);
+        const cw = Math.max(10, pBot.scale * 1.15);
+        const ch = Math.max(14, pBot.y - pTop.y);
 
-      const posBase = project(d, 3.2, 0);
-      const posTop = project(d, 3.2, 2.6);
-      const pw = Math.max(12, posBase.scale * 1.9);
-      const ph = Math.max(14, posBase.y - posTop.y);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(posBase.x, posTop.y, pw, ph);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(posBase.x - 2, posTop.y - ph * 0.25, pw + 4, ph * 0.25);
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(posBase.x + pw * 0.3, posTop.y + ph * 0.3, pw * 0.4, ph * 0.25);
+        ctx.fillStyle = c === 0 ? '#dc2626' : '#e2e8f0';
+        ctx.fillRect(pBot.x - cw / 2, pTop.y, cw, ch);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(pBot.x - cw * 0.35, pTop.y + ch * 0.18, cw * 0.7, ch * 0.25);
 
-      const pivot = project(d, 2.1, 1.0);
-      const armLen = pivot.scale * 1.8;
-      const ang = -Math.PI / 2 - cr.gateAngle;
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = Math.max(3, pivot.scale * 0.13);
-      ctx.beginPath();
-      ctx.moveTo(pivot.x, pivot.y);
-      ctx.lineTo(pivot.x + Math.cos(ang) * armLen, pivot.y + Math.sin(ang) * armLen);
-      ctx.stroke();
+        // Lampu depan kereta NPC
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(pBot.x - cw * 0.25, pBot.y - ch * 0.2, Math.max(2, cw * 0.1), 0, Math.PI * 2);
+        ctx.arc(pBot.x + cw * 0.25, pBot.y - ch * 0.2, Math.max(2, cw * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
-    // Kabel Listrik Aliran Atas (LAA)
+    // Kabel LAA
     const poleStart = Math.floor((state.posMeters - 35) / 35) * 35;
     let prevW1 = null;
     let prevW2 = null;
@@ -945,6 +1251,20 @@
       }
       prevW1 = w1;
       prevW2 = w2;
+    }
+
+    // Efek hujan di depan kaca kabin
+    if (state.isRaining) {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      raindrops.forEach(r => {
+        const rx = r.x * w;
+        const ry = r.y * h;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 4, ry + r.len);
+      });
+      ctx.stroke();
     }
 
     // Bingkai Kabin Masinis & Wiper
